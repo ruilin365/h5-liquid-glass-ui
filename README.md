@@ -3,6 +3,8 @@
 悬浮底栏 + 玻璃滑块 + 开关（磨砂轨道 / 玻璃拇指），带**边缘折射**与**轻微色散彩边**的纯前端 H5 模板。
 零依赖、零构建，直接打开 `index.html` 就能看效果，也可以只拷贝 `css/liquid-glass.css`、`js/glass.js`、`js/ui.js` 三份文件进自己的项目。
 
+> 来源：这套底栏 / 滑块 / 开关的液态玻璃效果，来自锁屏软件 [ClockLockScreen](https://github.com/ruilin365/ClockLockScreen) 的设置界面；因为它是纯前端实现，开发时顺手把公共部分抽出来单独开源成这份 H5 模板。
+>
 > 原理：`glass.js` 按圆角矩形 SDF 生成位移贴图 → SVG `feDisplacementMap`（R/G/B 三路做色散）→ CSS `backdrop-filter: url(#filter)`，由浏览器合成器实时采样元素背后的真实画面。
 > 不依赖 WPF、不截图、不闪烁、不重影；仅 Chromium 内核支持 `backdrop-filter: url()`（Chrome / Edge / WebView2），其它浏览器自动退化为普通 `blur` 磨砂。
 
@@ -129,3 +131,5 @@ A zero-dependency, build-free **H5 template** for liquid-glass UI: floating dock
 - **Support**: Chromium-based browsers (Chrome / Edge / WebView2) get full refraction; others gracefully fall back to plain `backdrop-filter: blur()`.
 
 MIT licensed — free to use as a template.
+
+This template was extracted from the settings UI of [ClockLockScreen](https://github.com/ruilin365/ClockLockScreen) (a Windows lock-screen tool) and open-sourced separately.
