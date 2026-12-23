@@ -1,0 +1,348 @@
+/* ============================================================
+   liquid-glass.css — 液态玻璃 UI 组件（底栏 / 滑块 / 开关）
+   纯 CSS + js/glass.js（SVG 位移贴图折射 + 边缘折射 / 色散）
+   支持 Chromium 内核（Chrome / Edge / WebView2）：
+     backdrop-filter: url(#svgFilter) 由浏览器合成器实时采样背后画面；
+     其它浏览器自动退化为普通 blur 磨砂（无折射）。
+
+   主题：在根容器加 .dark-mode（或任意祖先），其余样式自动切换深浅。
+   用法：引入 css/liquid-glass.css + js/glass.js，按 README 的结构写 DOM。
+   ============================================================ */
+
+:root {
+  color-scheme: light dark;
+}
+
+/* ---------- 主题变量（浅色） ---------- */
+.lg-root,
+:root {
+  --lg-accent: #0078D4;
+  --lg-text-1: #1F2329;
+  --lg-text-2: #5D6167;
+
+  --glass-tint: rgba(244, 244, 244, 0.58);
+  --glass-edge-dark: rgba(0, 0, 0, 0.10);
+
+  --dock-glass-bg: rgba(255, 255, 255, 0.52);
+  --dock-glass-border: rgba(255, 255, 255, 0.60);
+  --dock-glass-shadow: 0 8px 26px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --dock-glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --dock-lens-tint: color-mix(in srgb, var(--lg-accent) 13%, transparent);
+  --dock-lens-tint-lifted: color-mix(in srgb, var(--lg-accent) 18%, transparent);
+
+  --switch-track: #E2E4EA;
+  --switch-thumb: #75787F;
+  --switch-knob-glass: rgba(255, 255, 255, 0.40);
+  --switch-knob-glass-on: rgba(255, 255, 255, 0.55);
+  --switch-knob-glass-down: rgba(255, 255, 255, 0.05);
+}
+
+/* ---------- 主题变量（深色） ---------- */
+.dark-mode {
+  --lg-accent: #4CC2FF;
+  --lg-text-1: #EAEAEA;
+  --lg-text-2: #A9AEB6;
+
+  --glass-tint: rgba(44, 47, 55, 0.50);
+  --glass-edge-dark: rgba(0, 0, 0, 0.35);
+
+  --dock-glass-bg: rgba(28, 30, 36, 0.55);
+  --dock-glass-border: rgba(255, 255, 255, 0.12);
+  --dock-glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 1px 2px rgba(0, 0, 0, 0.50);
+  --dock-glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --dock-lens-tint: color-mix(in srgb, var(--lg-accent) 22%, transparent);
+  --dock-lens-tint-lifted: color-mix(in srgb, var(--lg-accent) 28%, transparent);
+
+  --switch-track: #33363E;
+  --switch-thumb: #8D9198;
+}
+
+/* ============================================================
+   悬浮底栏（.app-dock）
+   结构：
+     <nav class="app-dock">
+       <span class="dock-indicator"></span>   ← 玻璃滑块（JS 设置位置/尺寸）
+       <a class="nav-item nav-active">图标 + 文字</a>
+       ...
+     </nav>
+   底栏本体透明，磨砂底板在 ::before（这样滑块的 backdrop-filter 不会被
+   父级 backdrop root 截断，才能采样到底栏背后的页面内容）
+   ============================================================ */
+.app-dock {
+  --dock-item-w: 90px;
+  --dock-sx: 1;
+  --dock-sy: 1;
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%) scale(var(--dock-sx), var(--dock-sy));
+  transform-origin: 50% 60%;
+  display: flex;
+  align-items: stretch;
+  padding: 5px;
+  border-radius: 999px;
+  z-index: 40;
+  max-width: calc(100% - 28px);
+  touch-action: none;
+  overflow: visible;
+  will-change: transform;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* 底栏磨砂底板 + 边缘折射 / 色散（glass.js 往 --glass-dock-filter 写入 url(#filter) blur() saturate()） */
+.app-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--dock-glass-bg);
+  border: 1px solid var(--dock-glass-border);
+  box-shadow: var(--dock-glass-shadow), var(--dock-glass-inner);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: var(--glass-dock-filter, blur(10px) saturate(1.4));
+  transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.app-dock .nav-item {
+  width: var(--dock-item-w);
+  flex: 0 0 var(--dock-item-w);
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 4px;
+  margin: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.15;
+  color: var(--lg-text-2);
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+  z-index: 2;
+  transform: scale(var(--item-scale, 1));
+  transform-origin: 50% 50%;
+  will-change: transform;
+  transition: color 0.18s ease;
+}
+
+.app-dock .nav-item:hover {
+  color: var(--lg-text-1);
+}
+
+.app-dock .nav-item.nav-active {
+  color: var(--lg-accent);
+  font-weight: 600;
+}
+
+.app-dock .nav-item svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+  flex: none;
+}
+
+/* 滑块 / 镜片：主色半透明 + 玻璃折射（不加模糊，只做清透折射）+ 顶部高光 */
+.dock-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 90px;
+  height: 56px;
+  border-radius: 999px;
+  z-index: 6;
+  pointer-events: none;
+  will-change: transform, width, height;
+  background-color: var(--dock-lens-tint);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.70),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.28),
+    0 2px 5px rgba(0, 0, 0, 0.10),
+    0 8px 20px rgba(0, 0, 0, 0.14);
+  -webkit-backdrop-filter: saturate(1.4);
+  backdrop-filter: saturate(1.4);
+  backdrop-filter: var(--glass-lens-filter, saturate(1.4));
+  transition: background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.dark-mode .dock-indicator {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.12),
+    0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* 按下 / 拖动：镜片弹起放大（尺寸由 JS 写入），底色换成更亮一档 */
+.app-dock.lens-lifted .dock-indicator {
+  background-color: var(--dock-lens-tint-lifted);
+}
+
+/* ============================================================
+   开关（.win-switch）
+   结构：
+     <button class="win-switch [win-switch-on]" type="button" role="switch" aria-checked="true">
+       <span class="win-switch-knob"></span>
+     </button>
+   轨道磨砂底板在 ::before，拇指是玻璃珠
+   ============================================================ */
+.win-switch {
+  --sw-w: 52px;
+  --sw-h: 32px;
+  --thumb: 24px;
+  --pad: 4px;
+  --center: calc(var(--pad) + var(--thumb) / 2);
+  /* 开启进度 0..1：不拖动时由 on 状态决定；拖动时由 JS 实时写 --sw-on 让整条槽渐变成主色 */
+  --sw-on: 0;
+  position: relative;
+  flex: none;
+  display: inline-block;
+  width: var(--sw-w);
+  height: var(--sw-h);
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.win-switch.win-switch-on {
+  --center: calc(var(--sw-w) - var(--pad) - var(--thumb) / 2);
+  --sw-on: 1;
+}
+
+.win-switch.dragging {
+  transition: none;
+}
+
+/* 轨道：与底栏同款磨砂底板 */
+.win-switch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  z-index: 0;
+  pointer-events: none;
+  background-color: color-mix(in srgb,
+      color-mix(in srgb, var(--lg-accent) calc(var(--sw-on) * 100%), var(--switch-track)) 82%,
+      transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.4);
+  backdrop-filter: blur(8px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.30),
+    0 1px 2px rgba(0, 0, 0, 0.06);
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.dark-mode .win-switch::before {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.10),
+    0 1px 2px rgba(0, 0, 0, 0.30);
+}
+
+/* 拇指：清透玻璃珠（只折射、不模糊 + 高光 + 半透明） */
+.win-switch .win-switch-knob {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--center) - var(--thumb) / 2);
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: 999px;
+  z-index: 1;
+  background-color: var(--switch-knob-glass);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.02) 60%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.32),
+    0 1px 2px rgba(0, 0, 0, 0.20);
+  transform: translateY(-50%);
+  -webkit-backdrop-filter: saturate(1.4);
+  backdrop-filter: saturate(1.4);
+  backdrop-filter: var(--glass-knob-filter, saturate(1.4));
+  transition:
+    left 0.34s cubic-bezier(0.3, 1.5, 0.55, 1),
+    width 0.22s ease,
+    height 0.22s ease,
+    background-color 0.3s ease,
+    box-shadow 0.25s ease;
+}
+
+.win-switch.dragging .win-switch-knob {
+  transition:
+    width 0.16s ease,
+    height 0.16s ease,
+    background 0.18s ease,
+    box-shadow 0.2s ease;
+}
+
+.win-switch.win-switch-on .win-switch-knob {
+  background-color: var(--switch-knob-glass-on);
+}
+
+/* 按下 / 拖动：拇指胀大（40×36）并离开轨道（--drag-x 由 JS 写入） */
+.win-switch:active .win-switch-knob,
+.win-switch.dragging .win-switch-knob {
+  width: 40px;
+  height: 36px;
+  left: calc(var(--drag-x, var(--center)) - 20px);
+  background-color: var(--switch-knob-glass-down);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.02) 60%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    inset 0 0 0 0.6px rgba(255, 255, 255, 0.40),
+    0 2px 6px rgba(0, 0, 0, 0.24);
+  transition:
+    left 0.06s linear,
+    width 0.16s ease,
+    height 0.16s ease,
+    background 0.18s ease,
+    box-shadow 0.2s ease;
+}
+
+/* 拇指边缘高光：按下 / 拖动时在上下边沿出现一条细亮线，左右淡出 */
+.win-switch-knob::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0.55) 1.1px, rgba(255, 255, 255, 0) 3px),
+    linear-gradient(0deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.32) 1.1px, rgba(255, 255, 255, 0) 2.8px);
+  -webkit-mask: linear-gradient(90deg, transparent 0%, #000 26%, #000 74%, transparent 100%);
+  mask: linear-gradient(90deg, transparent 0%, #000 26%, #000 74%, transparent 100%);
+}
+
+.win-switch:active .win-switch-knob::before,
+.win-switch.dragging .win-switch-knob::before {
+  opacity: 1;
+}
+
+/* 开关行辅助布局 */
+.win-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+
+.win-switch-row .win-switch-label {
+  font-size: 13.5px;
+  color: var(--lg-text-1);
+}

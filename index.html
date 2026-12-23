@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>液态玻璃 H5 模板 · 悬浮底栏 + 开关</title>
+  <link rel="stylesheet" href="css/liquid-glass.css">
+  <link rel="stylesheet" href="css/demo.css">
+</head>
+<body data-bg="aurora">
+  <div class="page">
+    <header class="topbar">
+      <div>
+        <h1 class="brand-title">液态玻璃 UI 模板</h1>
+        <p class="brand-sub">悬浮底栏 · 玻璃滑块 · 开关 · 边缘折射与轻微色散 —— 纯前端 H5（Chrome / Edge / WebView2 内核）</p>
+      </div>
+      <div class="topbtns">
+        <button class="btn" id="bgBtn" type="button">背景：极光</button>
+        <button class="btn" id="themeBtn" type="button">切换深色</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="preview-col">
+        <!-- ① 底栏 + 滑块 -->
+        <section class="card">
+          <div class="card-title">
+            <span>① 悬浮底栏 + 玻璃滑块</span>
+            <small>按住拖动滑块：放大 / 越界橡皮筋 / 甩动吸附</small>
+          </div>
+          <div class="stage" data-bg="aurora">
+            <div class="stage-bg"></div>
+            <div class="stage-content">
+              <div class="pill-row">
+                <span class="chip">全屏遮罩 · 35%</span>
+                <span class="chip">翻页时钟</span>
+                <span class="chip">顶部呼吸灯</span>
+              </div>
+              <div class="fake-card">
+                <b>背景内容（会被玻璃底栏实时采样）</b>
+                底栏是相对定位舞台里的绝对定位元素，底板放在 ::before 上并加 backdrop-filter，
+                浏览器合成器直接采样它背后的画面做模糊、边缘折射与色散。
+              </div>
+            </div>
+
+            <nav class="app-dock" id="dock" aria-label="示例导航">
+              <span class="dock-indicator" aria-hidden="true"></span>
+              <button class="nav-item nav-active" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                <span>锁屏设置</span>
+              </button>
+              <button class="nav-item" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9 4 4-3 3-2-2"/></svg>
+                <span>解锁方式</span>
+              </button>
+              <button class="nav-item" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r="2" fill="currentColor" stroke="none"/></svg>
+                <span>通用设置</span>
+              </button>
+              <button class="nav-item" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/></svg>
+                <span>关于</span>
+              </button>
+            </nav>
+          </div>
+        </section>
+
+        <!-- ② 开关 -->
+        <section class="card">
+          <div class="card-title">
+            <span>② 开关（轨道磨砂 + 玻璃拇指）</span>
+            <small>点击切换；按住左右拖动过半松手也切换</small>
+          </div>
+          <div class="switch-demo-bg">
+            <div class="switch-grid">
+              <div class="switch-row">
+                <div class="txt"><b>实时预览</b><span>轨道磨砂，拇指清透玻璃</span></div>
+                <button class="win-switch win-switch-on" type="button" role="switch" aria-checked="true" aria-label="实时预览"><span class="win-switch-knob"></span></button>
+              </div>
+              <div class="switch-row">
+                <div class="txt"><b>开机启动</b><span>关闭状态</span></div>
+                <button class="win-switch" type="button" role="switch" aria-checked="false" aria-label="开机启动"><span class="win-switch-knob"></span></button>
+              </div>
+              <div class="switch-row">
+                <div class="txt"><b>动态壁纸</b><span>开启状态</span></div>
+                <button class="win-switch win-switch-on" type="button" role="switch" aria-checked="true" aria-label="动态壁纸"><span class="win-switch-knob"></span></button>
+              </div>
+              <div class="switch-row">
+                <div class="txt"><b>自动锁定</b><span>关闭状态</span></div>
+                <button class="win-switch" type="button" role="switch" aria-checked="false" aria-label="自动锁定"><span class="win-switch-knob"></span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 参数面板 -->
+      <aside class="panel">
+        <div class="panel-head">
+          <span>玻璃参数（实时生效）</span>
+          <div class="panel-actions">
+            <button class="btn" id="resetBtn" type="button">重置默认</button>
+            <button class="btn btn-primary" id="copyBtn" type="button">复制 JSON</button>
+          </div>
+        </div>
+        <div id="controls"></div>
+        <textarea id="jsonOut" readonly spellcheck="false" aria-label="当前参数 JSON"></textarea>
+        <div class="p-foot">
+          <span>URL hash 也可覆盖：<code>#edgeRefraction=0.2&amp;dispersion=1.6</code></span>
+        </div>
+      </aside>
+    </div>
+
+    <p class="tip">
+      说明：折射依赖 <code>backdrop-filter: url(#svgFilter)</code>，仅 Chromium 内核（Chrome / Edge / WebView2）支持；
+      其它浏览器自动退化为普通 <code>blur</code> 磨砂，不会报错。参数通过 <code>window.LiquidGlass.setParams({...})</code> 实时修改。
+    </p>
+  </div>
+
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+  <script src="js/glass.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/demo.js"></script>
+</body>
+</html>
